@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影评分查询系统 - 实时热门电影</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 30px;
+            font-size: 2.2em;
+        }
+
+        /* 导航标签样式 */
+        .nav-tabs {
+            display: flex;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #e9ecef;
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 5px;
+            flex-wrap: wrap;
+        }
+
+        .tab-btn {
+            flex: 1;
+            min-width: 120px;
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            color: #666;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 2px;
+        }
+
+        .tab-btn:hover {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        .tab-btn.active {
+            color: white;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            font-weight: bold;
+            box-shadow: 0 4px 6px rgba(102, 126, 234, 0.3);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 搜索框样式 */
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        #searchInput {
+            flex: 1;
+            padding: 12px 20px;
+            font-size: 16px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        #searchInput:focus {
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 30px;
+            font-size: 16px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* 热门电影头部样式 */
+        .hot-movies-header {
+            text-align: center;
+            margin-bottom: 25px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #e9ecef;
+        }
+
+        .hot-movies-header h3 {
+            color: #333;
+            margin-bottom: 8px;
+            font-size: 1.5em;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.95em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            font-size: 14px;
+        }
+
+        .btn-start {
+            background: linear-gradient(135deg, #4CAF50, #45a049);
+        }
+
+        .btn-stop {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        .btn-refresh {
+            background: linear-gradient(135deg, #2196F3, #1976D2);
+        }
+
+        .streaming-info {
+            font-size: 0.9em;
+            color: #666;
+            margin-top: 10px;
+        }
+
+        /* 热门电影卡片样式 */
+        .hot-movie-card {
+            background: linear-gradient(135deg, #ffffff 0%, #f8f9fa 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hot-movie-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .hot-movie-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(to bottom, #667eea, #764ba2);
+        }
+
+        .rank-badge {
+            width: 50px;
+            height: 50px;
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 20px;
+            margin-right: 20px;
+            flex-shrink: 0;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .rank-badge.rank-1 {
+            background: linear-gradient(135deg, #FFD700, #FFA500);
+        }
+
+        .rank-badge.rank-2 {
+            background: linear-gradient(135deg, #C0C0C0, #A0A0A0);
+        }
+
+        .rank-badge.rank-3 {
+            background: linear-gradient(135deg, #CD7F32, #8B4513);
+        }
+
+        .rank-badge.rank-other {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+        }
+
+        .movie-content {
+            flex: 1;
+        }
+
+        .movie-content .movie-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .movie-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            color: #666;
+            background: #f8f9fa;
+            padding: 8px 12px;
+            border-radius: 6px;
+        }
+
+        .stat-item .icon {
+            margin-right: 8px;
+            font-size: 1.1em;
+        }
+
+        .stat-item .label {
+            font-weight: bold;
+            margin-right: 5px;
+            color: #555;
+        }
+
+        .stat-item .value {
+            font-weight: bold;
+            color: #333;
+        }
+
+        .update-time {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 10px;
+            text-align: right;
+        }
+
+        /* 流计算状态指示器 */
+        .streaming-status {
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .status-active {
+            background: linear-gradient(135deg, #c8e6c9, #a5d6a7);
+            color: #2e7d32;
+            border: 1px solid #81c784;
+        }
+
+        .status-inactive {
+            background: linear-gradient(135deg, #ffcdd2, #ef9a9a);
+            color: #c62828;
+            border: 1px solid #e57373;
+        }
+
+        /* 通用结果容器 */
+        .result-container {
+            min-height: 100px;
+        }
+
+        .movie-card {
+            background: #f8f9fa;
+            border: 1px solid #e9ecef;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 15px;
+            transition: transform 0.2s;
+        }
+
+        .movie-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .movie-title {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 8px;
+        }
+
+        .movie-genres {
+            color: #666;
+            font-size: 0.95em;
+            margin-bottom: 5px;
+        }
+
+        .movie-id {
+            color: #888;
+            font-size: 0.85em;
+            margin-top: 5px;
+        }
+
+        /* 消息样式 */
+        .error-message {
+            background: #ffeaa7;
+            border: 1px solid #fdcb6e;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            color: #e17055;
+            font-weight: bold;
+        }
+
+        .empty-message {
+            background: #74b9ff;
+            border: 1px solid #0984e3;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .success-message {
+            background: #a3e4d7;
+            border: 1px solid #16a085;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            color: #117864;
+            font-weight: bold;
+        }
+
+        .loading {
+            text-align: center;
+            color: #666;
+            font-style: italic;
+            padding: 40px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .container {
+                padding: 15px;
+            }
+
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .nav-tabs {
+                flex-direction: column;
+            }
+
+            .tab-btn {
+                width: 100%;
+                margin: 2px 0;
+            }
+
+            .search-box {
+                flex-direction: column;
+            }
+
+            button {
+                width: 100%;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+
+            .movie-stats {
+                grid-template-columns: 1fr;
+            }
+
+            .hot-movie-card {
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .rank-badge {
+                margin-right: 0;
+                margin-bottom: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <h1>🎬 电影评分查询系统</h1>
+
+        <!-- 导航标签 -->
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchTab('search')">🔍 电影搜索</button>
+            <button class="tab-btn" onclick="switchTab('hot')">🔥 实时热门</button>
+            <button class="tab-btn" onclick="switchTab('help')">❓ 使用帮助</button>
+        </div>
+
+        <!-- 搜索标签页 -->
+        <div id="searchTab" class="tab-content active">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="请输入电影名称...">
+                <button onclick="searchMovie()">搜索</button>
+            </div>
+
+            <div id="searchResult" class="result-container">
+                <div class="empty-message">
+                    <h3>欢迎使用电影评分查询系统</h3>
+                    <p>🔍 在搜索框中输入电影名称查找电影信息</p>
+                    <p>🔥 点击"实时热门"查看最近10分钟最受欢迎的电影</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 热门电影标签页 -->
+        <div id="hotTab" class="tab-content">
+            <div class="hot-movies-header">
+                <h3>🔥 实时热门电影排行榜</h3>
+                <p class="subtitle">最近10分钟用户评分次数最多的10部电影</p>
+                <div class="controls">
+                    <button class="btn-start" onclick="startStreaming()">▶️ 启动实时计算</button>
+                    <button class="btn-stop" onclick="stopStreaming()">⏸️ 停止实时计算</button>
+                    <button class="btn-refresh" onclick="refreshHotMovies()">🔄 刷新数据</button>
+                </div>
+                <div class="streaming-info">
+                    <p>📈 评分数据实时模拟生成，每5秒自动更新一次</p>
+                </div>
+            </div>
+
+            <div id="streamingStatus" class="streaming-status status-inactive">
+                ⏸️ 实时计算已停止
+            </div>
+
+            <div id="hotMoviesResult" class="result-container">
+                <div class="empty-message">
+                    <p>📭 暂无热门电影数据</p>
+                    <p>请点击"启动实时计算"按钮开始计算</p>
+                </div>
+            </div>
+
+            <div class="refresh-info">
+                <p>🔄 自动刷新: <span id="autoRefreshStatus">已禁用</span></p>
+                <p>⏰ 最后更新时间: <span id="lastUpdateTime">--:--:--</span></p>
+            </div>
+        </div>
+
+        <!-- 帮助标签页 -->
+        <div id="helpTab" class="tab-content">
+            <div class="hot-movies-header">
+                <h3>❓ 使用帮助</h3>
+            </div>
+
+            <div class="result-container">
+                <div class="movie-card">
+                    <h3>📌 如何查看实时热门电影？</h3>
+                    <ol style="margin-left: 20px; margin-top: 10px;">
+                        <li>确保后端服务已启动（运行 <code>mvn spring-boot:run</code>）</li>
+                        <li>点击顶部导航栏的 <strong>"🔥 实时热门"</strong> 按钮</li>
+                        <li>点击 <strong>"▶️ 启动实时计算"</strong> 按钮</li>
+                        <li>等待系统启动流计算和评分模拟器</li>
+                        <li>查看热门电影排行榜</li>
+                    </ol>
+                </div>
+
+                <div class="movie-card">
+                    <h3>⚙️ 系统配置要求</h3>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>后端服务：Spring Boot (http://localhost:8080)</li>
+                        <li>数据库：HBase (movie_stats表)</li>
+                        <li>计算引擎：Spark</li>
+                        <li>浏览器：Chrome/Firefox/Edge 等现代浏览器</li>
+                    </ul>
+                </div>
+
+                <div class="movie-card">
+                    <h3>📞 问题排查</h3>
+                    <ul style="margin-left: 20px; margin-top: 10px;">
+                        <li>后端未启动？检查控制台日志</li>
+                        <li>没有数据？确保已点击"启动实时计算"</li>
+                        <li>无法连接？检查网络和CORS设置</li>
+                        <li>API测试：访问 <code>http://localhost:8080/api/streaming/status</code></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 配置后端API地址
+        const API_BASE_URL = 'http://localhost:8080/api';
+        let autoRefreshInterval = null;
+        let lastUpdateTime = null;
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function () {
+            console.log('电影评分系统前端已加载');
+
+            // 如果是热门电影标签页，检查状态
+            if (document.getElementById('hotTab').classList.contains('active')) {
+                checkStreamingStatus();
+            }
+        });
+
+        // 切换标签页
+        function switchTab(tabName) {
+            // 停止自动刷新
+            stopAutoRefresh();
+
+            // 隐藏所有标签页
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+
+            // 显示选中的标签页
+            document.getElementById(tabName + 'Tab').classList.add('active');
+            event.target.classList.add('active');
+
+            // 根据标签页执行相应操作
+            switch (tabName) {
+                case 'search':
+                    // 清空搜索框
+                    document.getElementById('searchInput').value = '';
+                    break;
+                case 'hot':
+                    checkStreamingStatus();
+                    loadHotMovies();
+                    break;
+            }
+        }
+
+        // 电影搜索功能
+        async function searchMovie() {
+            const title = document.getElementById('searchInput').value.trim();
+            const resultDiv = document.getElementById('searchResult');
+
+            // 处理空输入
+            if (!title) {
+                resultDiv.innerHTML = `
+                    <div class="empty-message">
+                        🎬 请输入电影名称进行搜索
+                    </div>
+                `;
+                return;
+            }
+
+            // 显示加载中
+            resultDiv.innerHTML = '<div class="loading">搜索中...</div>';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/movie/search?title=${encodeURIComponent(title)}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="error-message">
+                            ❌ ${data.message}
+                        </div>
+                    `;
+                } else {
+                    if (data.data && data.data.length > 0) {
+                        let html = `
+                            <div class="empty-message">
+                                🔍 找到 ${data.data.length} 部相关电影
+                            </div>
+                        `;
+
+                        data.data.forEach((movie, index) => {
+                            const rating = movie.averageRating ? movie.averageRating.toFixed(1) : 'N/A';
+                            const count = movie.ratingCount ? movie.ratingCount.toLocaleString() : '0';
+
+                            html += `
+                                <div class="movie-card">
+                                    <div class="movie-title">
+                                        ${index + 1}. ${movie.title}
+                                    </div>
+                                    <div class="movie-genres">🎭 类型：${movie.genres || '未知'}</div>
+                                    <div class="movie-id">🆔 电影ID：${movie.movieId}</div>
+                                    <div class="movie-genres">⭐ 评分：${rating}</div>
+                                    <div class="movie-genres">📊 评分次数：${count}</div>
+                                </div>
+                            `;
+                        });
+                        resultDiv.innerHTML = html;
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="empty-message">
+                                📭 未找到相关电影，请尝试其他关键词
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.error('搜索出错:', error);
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                        ❌ 连接后端服务失败
+                        <p style="font-size: 0.9em; margin-top: 10px;">请确保后端服务正在运行: http://localhost:8080</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 支持按回车键搜索
+        document.getElementById('searchInput').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                searchMovie();
+            }
+        });
+
+        // 检查流计算状态
+        async function checkStreamingStatus() {
+            const statusDiv = document.getElementById('streamingStatus');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/streaming/status`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const isActive = data.data.streamingActive;
+                    statusDiv.className = isActive ? 'streaming-status status-active' : 'streaming-status status-inactive';
+                    statusDiv.innerHTML = isActive ? '✅ 实时计算运行中' : '⏸️ 实时计算已停止';
+
+                    // 如果正在运行，启动自动刷新
+                    if (isActive) {
+                        startAutoRefresh();
+                    }
+                }
+            } catch (error) {
+                console.log('检查流计算状态失败（可能是后端未启动）:', error.message);
+                statusDiv.className = 'streaming-status status-inactive';
+                statusDiv.innerHTML = '❌ 无法连接到后端服务';
+            }
+        }
+
+        // 加载热门电影
+        async function loadHotMovies() {
+            const resultDiv = document.getElementById('hotMoviesResult');
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/streaming/hot-movies`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP错误: ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="warning-message">
+                            ⚠️ ${data.message || '获取热门电影失败'}
+                            <p style="margin-top: 10px;">请点击"启动实时计算"按钮开始计算</p>
+                        </div>
+                    `;
+                } else {
+                    if (data.data && data.data.length > 0) {
+                        let html = '';
+                        data.data.forEach((movie, index) => {
+                            const rank = movie.rank || (index + 1);
+                            const title = movie.title || '未知电影';
+                            const ratingCount = movie.ratingCount || 0;
+                            const avgRating = movie.avgRating ? movie.avgRating.toFixed(1) : '0.0';
+                            const updateTime = movie.updateTime ?
+                                new Date(movie.updateTime).toLocaleTimeString() : '刚刚';
+                            const movieId = movie.movieId || 'N/A';
+
+                            html += `
+                                <div class="hot-movie-card">
+                                    <div class="rank-badge rank-${rank <= 3 ? rank : 'other'}">
+                                        ${rank}
+                                    </div>
+                                    <div class="movie-content">
+                                        <div class="movie-title">
+                                            ${title}
+                                        </div>
+                                        <div class="movie-stats">
+                                            <div class="stat-item">
+                                                <span class="icon">📊</span>
+                                                <span class="label">评分次数:</span>
+                                                <span class="value">${ratingCount.toLocaleString()}</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <span class="icon">⭐</span>
+                                                <span class="label">平均评分:</span>
+                                                <span class="value">${avgRating}</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <span class="icon">🆔</span>
+                                                <span class="label">电影ID:</span>
+                                                <span class="value">${movieId}</span>
+                                            </div>
+                                            <div class="stat-item">
+                                                <span class="icon">📈</span>
+                                                <span class="label">实时排名:</span>
+                                                <span class="value">第${rank}名</span>
+                                            </div>
+                                        </div>
+                                        <div class="update-time">
+                                            🕐 数据更新时间: ${updateTime}
+                                        </div>
+                                    </div>
+                                </div>
+                            `;
+                        });
+                        resultDiv.innerHTML = html;
+
+                        // 更新最后更新时间
+                        lastUpdateTime = new Date();
+                        updateLastUpdateTime();
+                    } else {
+                        resultDiv.innerHTML = `
+                            <div class="empty-message">
+                                📭 暂无热门电影数据
+                                <p style="margin-top: 10px;">
+                                    点击"启动实时计算"按钮开始生成实时数据<br>
+                                    或者点击"刷新数据"按钮手动刷新
+                                </p>
+                            </div>
+                        `;
+                    }
+                }
+            } catch (error) {
+                console.error('加载热门电影出错:', error);
+                resultDiv.innerHTML = `
+                    <div class="error-message">
+                        ❌ 无法加载热门电影数据
+                        <p style="font-size: 0.9em; margin-top: 10px;">${error.message}</p>
+                        <p style="font-size: 0.9em; margin-top: 10px;">请确保后端服务正在运行: http://localhost:8080</p>
+                    </div>
+                `;
+            }
+        }
+
+        // 启动实时流计算
+        async function startStreaming() {
+            if (!confirm('确定要启动实时计算吗？这将在后台启动Spark流计算和评分模拟器。')) return;
+
+            const statusDiv = document.getElementById('streamingStatus');
+            statusDiv.className = 'streaming-status status-inactive';
+            statusDiv.innerHTML = '⏳ 正在启动实时计算...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/streaming/start`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('✅ 实时计算已启动！\n\n系统正在：\n1. 启动Spark流计算\n2. 启动评分模拟器\n3. 开始接收模拟数据\n\n请等待几秒钟后刷新查看结果。');
+
+                    // 等待3秒后检查状态和加载数据
+                    setTimeout(() => {
+                        checkStreamingStatus();
+                        loadHotMovies();
+                        startAutoRefresh();
+                    }, 3000);
+                } else {
+                    statusDiv.className = 'streaming-status status-inactive';
+                    statusDiv.innerHTML = '❌ 启动失败';
+                    alert('❌ ' + data.message);
+                }
+            } catch (error) {
+                console.error('启动流计算出错:', error);
+                statusDiv.className = 'streaming-status status-inactive';
+                statusDiv.innerHTML = '❌ 启动失败';
+                alert('❌ 启动失败，请检查服务状态');
+            }
+        }
+
+        // 停止实时流计算
+        async function stopStreaming() {
+            if (!confirm('确定要停止实时计算吗？')) return;
+
+            const statusDiv = document.getElementById('streamingStatus');
+            statusDiv.className = 'streaming-status status-inactive';
+            statusDiv.innerHTML = '⏳ 正在停止实时计算...';
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/streaming/stop`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('⏸️ 实时计算已停止');
+                    stopAutoRefresh();
+                    checkStreamingStatus();
+                    loadHotMovies();
+                } else {
+                    statusDiv.className = 'streaming-status status-inactive';
+                    statusDiv.innerHTML = '❌ 停止失败';
+                    alert('❌ ' + data.message);
+                }
+            } catch (error) {
+                console.error('停止流计算出错:', error);
+                statusDiv.className = 'streaming-status status-inactive';
+                statusDiv.innerHTML = '❌ 停止失败';
+                alert('❌ 停止失败');
+            }
+        }
+
+        // 刷新热门电影数据
+        function refreshHotMovies() {
+            console.log('手动刷新热门电影数据');
+            loadHotMovies();
+        }
+
+        // 启动自动刷新
+        function startAutoRefresh() {
+            stopAutoRefresh(); // 先停止现有的定时器
+            autoRefreshInterval = setInterval(() => {
+                console.log('自动刷新热门电影数据');
+                loadHotMovies();
+            }, 5000); // 5秒刷新一次
+
+            updateAutoRefreshStatus(true);
+        }
+
+        // 停止自动刷新
+        function stopAutoRefresh() {
+            if (autoRefreshInterval) {
+                clearInterval(autoRefreshInterval);
+                autoRefreshInterval = null;
+            }
+            updateAutoRefreshStatus(false);
+        }
+
+        // 更新自动刷新状态显示
+        function updateAutoRefreshStatus(isActive) {
+            const statusElement = document.getElementById('autoRefreshStatus');
+            if (statusElement) {
+                statusElement.textContent = isActive ? '已启用 (5秒/次)' : '已禁用';
+                statusElement.style.color = isActive ? '#4CAF50' : '#f44336';
+            }
+        }
+
+        // 更新最后更新时间显示
+        function updateLastUpdateTime() {
+            const timeElement = document.getElementById('lastUpdateTime');
+            if (timeElement && lastUpdateTime) {
+                timeElement.textContent = lastUpdateTime.toLocaleTimeString();
+            }
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function (e) {
+            // Ctrl+1: 切换到搜索标签页
+            if (e.ctrlKey && e.key === '1') {
+                e.preventDefault();
+                switchTab('search');
+                document.getElementById('searchInput').focus();
+            }
+
+            // Ctrl+2: 切换到热门电影标签页
+            if (e.ctrlKey && e.key === '2') {
+                e.preventDefault();
+                switchTab('hot');
+            }
+
+            // Ctrl+3: 切换到帮助标签页
+            if (e.ctrlKey && e.key === '3') {
+                e.preventDefault();
+                switchTab('help');
+            }
+
+            // F5: 刷新当前标签页数据
+            if (e.key === 'F5') {
+                e.preventDefault();
+                const activeTab = document.querySelector('.tab-content.active').id;
+
+                switch (activeTab) {
+                    case 'searchTab':
+                        searchMovie();
+                        break;
+                    case 'hotTab':
+                        refreshHotMovies();
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+
+</html>

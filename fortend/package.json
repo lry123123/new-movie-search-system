@@ -1,0 +1,9 @@
+{
+  "name": "movie-search-frontend",
+  "version": "1.0.0",
+  "description": "电影搜索前端页面",
+  "scripts": {
+    "dev": "python -m http.server 3000",
+    "serve": "npx http-server . -p 3000"
+  }
+}
